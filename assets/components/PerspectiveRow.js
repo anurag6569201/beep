@@ -162,7 +162,6 @@
    */
   function createPerspectiveRow(jobsPair, isMobile, isSingleTotal, cardActions, rowMeta) {
     const isStartRow = Boolean(rowMeta && rowMeta.isStartRow);
-    const isLooping = Boolean(rowMeta && rowMeta.isLooping);
 
     const rowEl = document.createElement("div");
     rowEl.className =
@@ -170,20 +169,6 @@
       (isMobile ? " perspective-row--single" : "") +
       (!isMobile && isSingleTotal ? " perspective-row--centered-one" : "") +
       (isStartRow ? " perspective-row--start" : "");
-
-    if (isStartRow && isLooping) {
-      const seam = document.createElement("div");
-      seam.className = "loop-start-seam";
-      seam.setAttribute("aria-hidden", "true");
-      seam.innerHTML =
-        "<span class='loop-start-seam-line'></span>" +
-        "<span class='loop-start-seam-pill'>" +
-          "<span class='loop-start-seam-dot'></span>" +
-          "Start of loop" +
-        "</span>" +
-        "<span class='loop-start-seam-line'></span>";
-      rowEl.appendChild(seam);
-    }
 
     const slots = [];
     for (let idx = 0; idx < jobsPair.length; idx++) {

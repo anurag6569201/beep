@@ -47,36 +47,30 @@
           "<stop offset='100%' stop-color='#a78bfa' stop-opacity='0.0'/>" +
         "</linearGradient>" +
         "<linearGradient id='curvedRailProgressGrad' x1='0' y1='0' x2='0' y2='1'>" +
-          "<stop offset='0%' stop-color='#8b5cf6' stop-opacity='0.35'/>" +
-          "<stop offset='14%' stop-color='#6d3cf6' stop-opacity='0.88'/>" +
-          "<stop offset='58%' stop-color='#5424e3' stop-opacity='0.96'/>" +
-          "<stop offset='94%' stop-color='#3712a8' stop-opacity='1.0'/>" +
-          "<stop offset='100%' stop-color='#2a0c85' stop-opacity='0.85'/>" +
+          "<stop offset='0%' stop-color='#c4b5fd' stop-opacity='0.06'/>" +
+          "<stop offset='18%' stop-color='#a78bfa' stop-opacity='0.34'/>" +
+          "<stop offset='64%' stop-color='#8b5cf6' stop-opacity='0.52'/>" +
+          "<stop offset='94%' stop-color='#7c3aed' stop-opacity='0.60'/>" +
+          "<stop offset='100%' stop-color='#7c3aed' stop-opacity='0.18'/>" +
         "</linearGradient>" +
         "<linearGradient id='curvedRailProgressGlowGrad' x1='0' y1='0' x2='0' y2='1'>" +
-          "<stop offset='0%' stop-color='#7c3aed' stop-opacity='0.12'/>" +
-          "<stop offset='30%' stop-color='#6538f5' stop-opacity='0.48'/>" +
-          "<stop offset='85%' stop-color='#4c1d95' stop-opacity='0.58'/>" +
-          "<stop offset='100%' stop-color='#3b0764' stop-opacity='0.25'/>" +
+          "<stop offset='0%' stop-color='#c4b5fd' stop-opacity='0.0'/>" +
+          "<stop offset='28%' stop-color='#a78bfa' stop-opacity='0.18'/>" +
+          "<stop offset='82%' stop-color='#8b5cf6' stop-opacity='0.24'/>" +
+          "<stop offset='100%' stop-color='#7c3aed' stop-opacity='0.06'/>" +
         "</linearGradient>" +
         "<filter id='curvedRailSoftBlur' x='-30%' y='-15%' width='160%' height='130%'>" +
           "<feGaussianBlur stdDeviation='7'/>" +
         "</filter>" +
-        "<filter id='curvedRailDotGlow' x='-120%' y='-120%' width='340%' height='340%'>" +
-          "<feGaussianBlur stdDeviation='3.5' result='blur'/>" +
-          "<feMerge><feMergeNode in='blur'/><feMergeNode in='SourceGraphic'/></feMerge>" +
-        "</filter>" +
       "</defs>" +
       "<path id='rail-glow-left' fill='none' stroke='url(#curvedRailGlowGrad)' stroke-width='10' stroke-linecap='round' filter='url(#curvedRailSoftBlur)'/>" +
       "<path id='rail-glow-right' fill='none' stroke='url(#curvedRailGlowGrad)' stroke-width='10' stroke-linecap='round' filter='url(#curvedRailSoftBlur)'/>" +
-      "<path id='rail-core-left' fill='none' stroke='url(#curvedRailStrokeGrad)' stroke-width='2.2' stroke-linecap='round'/>" +
-      "<path id='rail-core-right' fill='none' stroke='url(#curvedRailStrokeGrad)' stroke-width='2.2' stroke-linecap='round'/>" +
-      "<path id='rail-prog-glow-left' fill='none' stroke='url(#curvedRailProgressGlowGrad)' stroke-width='11' stroke-linecap='round' filter='url(#curvedRailSoftBlur)' opacity='0'/>" +
-      "<path id='rail-prog-glow-right' fill='none' stroke='url(#curvedRailProgressGlowGrad)' stroke-width='11' stroke-linecap='round' filter='url(#curvedRailSoftBlur)' opacity='0'/>" +
-      "<path id='rail-prog-left' fill='none' stroke='url(#curvedRailProgressGrad)' stroke-width='3.2' stroke-linecap='round' opacity='0'/>" +
-      "<path id='rail-prog-right' fill='none' stroke='url(#curvedRailProgressGrad)' stroke-width='3.2' stroke-linecap='round' opacity='0'/>" +
-      "<circle id='rail-dot-left' r='4.2' fill='#4c1d95' stroke='#ffffff' stroke-width='1.8' filter='url(#curvedRailDotGlow)' opacity='0'/>" +
-      "<circle id='rail-dot-right' r='4.2' fill='#4c1d95' stroke='#ffffff' stroke-width='1.8' filter='url(#curvedRailDotGlow)' opacity='0'/>";
+      "<path id='rail-core-left' fill='none' stroke='url(#curvedRailStrokeGrad)' stroke-width='2' stroke-linecap='round'/>" +
+      "<path id='rail-core-right' fill='none' stroke='url(#curvedRailStrokeGrad)' stroke-width='2' stroke-linecap='round'/>" +
+      "<path id='rail-prog-glow-left' fill='none' stroke='url(#curvedRailProgressGlowGrad)' stroke-width='9' stroke-linecap='round' filter='url(#curvedRailSoftBlur)' opacity='0'/>" +
+      "<path id='rail-prog-glow-right' fill='none' stroke='url(#curvedRailProgressGlowGrad)' stroke-width='9' stroke-linecap='round' filter='url(#curvedRailSoftBlur)' opacity='0'/>" +
+      "<path id='rail-prog-left' fill='none' stroke='url(#curvedRailProgressGrad)' stroke-width='2.1' stroke-linecap='round' opacity='0'/>" +
+      "<path id='rail-prog-right' fill='none' stroke='url(#curvedRailProgressGrad)' stroke-width='2.1' stroke-linecap='round' opacity='0'/>";
 
     const glowLeft = svg.querySelector("#rail-glow-left");
     const glowRight = svg.querySelector("#rail-glow-right");
@@ -86,8 +80,6 @@
     const progGlowRight = svg.querySelector("#rail-prog-glow-right");
     const progLeft = svg.querySelector("#rail-prog-left");
     const progRight = svg.querySelector("#rail-prog-right");
-    const dotLeft = svg.querySelector("#rail-dot-left");
-    const dotRight = svg.querySelector("#rail-dot-right");
 
     let leftLen = 0;
     let rightLen = 0;
@@ -120,8 +112,6 @@
         progRight.setAttribute("opacity", "0");
         progGlowLeft.setAttribute("opacity", "0");
         progGlowRight.setAttribute("opacity", "0");
-        dotLeft.setAttribute("opacity", "0");
-        dotRight.setAttribute("opacity", "0");
         return;
       }
 
@@ -129,8 +119,8 @@
       lastProgress = clamped;
 
       const visibleProg = clamped > 0.002;
-      const lineOpacity = visibleProg ? Math.min(1, 0.35 + clamped * 0.65).toFixed(3) : "0";
-      const glowOpacity = visibleProg ? Math.min(0.95, 0.25 + clamped * 0.7).toFixed(3) : "0";
+      const lineOpacity = visibleProg ? Math.min(0.88, 0.28 + clamped * 0.6).toFixed(3) : "0";
+      const glowOpacity = visibleProg ? Math.min(0.72, 0.18 + clamped * 0.54).toFixed(3) : "0";
       const leftOffset = (leftLen * (1 - clamped)).toFixed(2);
       const rightOffset = (rightLen * (1 - clamped)).toFixed(2);
 
@@ -144,25 +134,9 @@
       progGlowLeft.setAttribute("opacity", glowOpacity);
       progGlowRight.setAttribute("opacity", glowOpacity);
 
-      /* Deepen stroke slightly as progress grows so the rail visibly darkens */
-      const strokeW = (2.6 + clamped * 1.4).toFixed(2);
+      const strokeW = (2.0 + clamped * 0.5).toFixed(2);
       progLeft.setAttribute("stroke-width", strokeW);
       progRight.setAttribute("stroke-width", strokeW);
-
-      if (visibleProg && typeof progLeft.getPointAtLength === "function") {
-        const ptL = progLeft.getPointAtLength(leftLen * clamped);
-        const ptR = progRight.getPointAtLength(rightLen * clamped);
-        dotLeft.setAttribute("cx", ptL.x.toFixed(1));
-        dotLeft.setAttribute("cy", ptL.y.toFixed(1));
-        dotRight.setAttribute("cx", ptR.x.toFixed(1));
-        dotRight.setAttribute("cy", ptR.y.toFixed(1));
-        const dotOpacity = Math.min(1, 0.45 + clamped * 0.55).toFixed(3);
-        dotLeft.setAttribute("opacity", dotOpacity);
-        dotRight.setAttribute("opacity", dotOpacity);
-      } else {
-        dotLeft.setAttribute("opacity", "0");
-        dotRight.setAttribute("opacity", "0");
-      }
     }
 
     function triggerLapPulse() {

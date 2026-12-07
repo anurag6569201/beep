@@ -39,6 +39,8 @@
 html {
   background: var(--bg-main);
   scroll-behavior: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 body {
@@ -53,6 +55,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
   /* clip preserves position: sticky across the full scroll track */
   overflow-x: clip;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 button,
@@ -357,40 +368,14 @@ select {
   display: none;
 }
 
-.control-jump-start {
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid rgba(101, 56, 245, 0.24);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.14s ease;
-}
-
-.control-jump-start:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #ffffff;
-  transform: translateY(-0.5px);
-}
-
-.control-jump-start[hidden] {
-  display: none;
-}
-
-/* Slim mobile progress bar (mirrors curved side-rail darkening on screens < 720px) */
+/* Slim mobile progress bar (mirrors subtle curved side-rail fill on screens < 720px) */
 .mobile-progress-track {
   display: none;
   width: min(260px, calc(100vw - 48px));
-  height: 3px;
+  height: 2.5px;
   margin-top: 8px;
   border-radius: 999px;
-  background: rgba(167, 139, 250, 0.22);
+  background: rgba(167, 139, 250, 0.18);
   overflow: hidden;
 }
 
@@ -398,7 +383,7 @@ select {
   width: 100%;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #7c3aed 0%, #5424e3 60%, #3712a8 100%);
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.55) 0%, rgba(124, 58, 237, 0.7) 100%);
   transform-origin: left center;
   transform: scaleX(0);
   will-change: transform;
@@ -434,13 +419,13 @@ select {
 
 @keyframes railLapPulse {
   0% {
-    filter: drop-shadow(0 0 0 rgba(101, 56, 245, 0));
+    filter: drop-shadow(0 0 0 rgba(124, 58, 237, 0));
   }
   35% {
-    filter: drop-shadow(0 0 14px rgba(101, 56, 245, 0.55));
+    filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.28));
   }
   100% {
-    filter: drop-shadow(0 0 0 rgba(101, 56, 245, 0));
+    filter: drop-shadow(0 0 0 rgba(124, 58, 237, 0));
   }
 }
 
@@ -515,55 +500,6 @@ select {
 /* Hovering any visible row brings it subtly forward for crisp clickability */
 .perspective-row:hover {
   z-index: 55 !important;
-}
-
-/* Subtle 3D loop-boundary seam riding right above the starting row (Row 0) */
-.loop-start-seam {
-  position: absolute;
-  left: 2%;
-  right: 2%;
-  top: -15px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.loop-start-seam-line {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(101, 56, 245, 0) 0%,
-    rgba(101, 56, 245, 0.32) 50%,
-    rgba(101, 56, 245, 0) 100%
-  );
-}
-
-.loop-start-seam-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(101, 56, 245, 0.22);
-  box-shadow: 0 4px 12px -4px rgba(101, 56, 245, 0.2);
-  font-size: 0.67rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  color: var(--accent);
-  white-space: nowrap;
-}
-
-.loop-start-seam-dot {
-  width: 5.5px;
-  height: 5.5px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 3px rgba(101, 56, 245, 0.16);
 }
 
 /* Keyboard focus safety: NEVER let atmospheric fade hide a focused card */
@@ -905,10 +841,17 @@ select {
 
 @media (max-width: 719px) {
   .feed-header {
-    padding: 18px 14px 8px;
+    padding: 14px 14px 6px;
+  }
+
+  .feed-title,
+  .feed-subtitle,
+  .feed-divider {
+    display: none;
   }
 
   .minimal-controls {
+    margin-top: 10px;
     border-radius: 18px;
     padding: 8px;
     width: calc(100vw - 28px);
@@ -932,10 +875,6 @@ select {
 
   .mobile-progress-track {
     display: block;
-  }
-
-  .loop-start-seam {
-    top: -18px;
   }
 
   .job-card-meta {
@@ -1028,8 +967,7 @@ select {
 }
 
 .job-feed-section.is-reduced-motion .curved-rails-svg,
-.job-feed-section.is-reduced-motion .mobile-progress-track,
-.job-feed-section.is-reduced-motion .loop-start-seam {
+.job-feed-section.is-reduced-motion .mobile-progress-track {
   display: none;
 }
 

@@ -178,7 +178,6 @@
           "<option value=''>All cities</option>" +
         "</select>" +
         "<span id='results-count' class='control-meta' aria-live='polite'>Loading...</span>" +
-        "<button id='jump-start' class='control-jump-start' type='button' title='Back to Start (#1)' hidden>&#8634; Start</button>" +
         "<button id='reset-filters' class='control-reset' type='button' hidden>Reset</button>" +
       "</div>" +
       "<div class='mobile-progress-track' aria-hidden='true'><div id='mobile-progress-fill' class='mobile-progress-fill'></div></div>";
@@ -215,7 +214,6 @@
     const clearSearchBtn = headerEl.querySelector("#clear-search");
     const citySelect = headerEl.querySelector("#city-select");
     const resultsCountEl = headerEl.querySelector("#results-count");
-    const jumpStartBtn = headerEl.querySelector("#jump-start");
     const resetFiltersBtn = headerEl.querySelector("#reset-filters");
     const mobileProgressFill = headerEl.querySelector("#mobile-progress-fill");
 
@@ -284,27 +282,8 @@
       },
       onProgress: function (info) {
         if (mobileProgressFill) {
-          const pct = Math.max(0, Math.min(100, (info.progress || 0) * 100));
+          const pct = Math.max(0, Math.min(100, ((info && info.progress) || 0) * 100));
           mobileProgressFill.style.transform = "scaleX(" + (pct / 100).toFixed(4) + ")";
-        }
-
-        if (!info || !info.totalJobs) {
-          if (jumpStartBtn) jumpStartBtn.hidden = true;
-          return;
-        }
-
-        const firstJobNum = info.activeRowIndex * info.perRow + 1;
-        const lastJobNum = Math.min(info.totalJobs, firstJobNum + info.perRow - 1);
-        const rangeText =
-          firstJobNum === lastJobNum
-            ? "#" + firstJobNum + " / " + info.totalJobs
-            : "#" + firstJobNum + "–" + lastJobNum + " / " + info.totalJobs;
-
-        resultsCountEl.textContent = rangeText;
-
-        if (jumpStartBtn) {
-          const awayFromStart = info.activeRowIndex > 0;
-          jumpStartBtn.hidden = !awayFromStart;
         }
       },
       cardActions: {
@@ -372,9 +351,6 @@
     });
 
     resetFiltersBtn.addEventListener("click", resetFilters);
-    jumpStartBtn.addEventListener("click", function () {
-      stream.scrollToStart();
-    });
 
     document.addEventListener("keydown", function (e) {
       const tag = (document.activeElement && document.activeElement.tagName) || "";
