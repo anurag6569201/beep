@@ -9,6 +9,7 @@ from jobfeed.feed import load, search
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
 DATA_PATH = DATA_DIR / "jobs.json"
+ASSETS_DIR = ROOT_DIR / "assets"
 
 app = Flask(__name__)
 
@@ -37,6 +38,12 @@ def serve_index():
 def serve_jobs_data():
     """Serve jobs.json locally with the same relative path as GitHub Pages."""
     return send_from_directory(DATA_DIR, "jobs.json")
+
+
+@app.get("/assets/<path:filename>")
+def serve_assets(filename):
+    """Serve static frontend assets locally."""
+    return send_from_directory(ASSETS_DIR, filename)
 
 
 if __name__ == "__main__":
