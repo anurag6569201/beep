@@ -160,12 +160,30 @@
   /**
    * Builds a PerspectiveRow DOM node containing 1 or 2 JobCard slots.
    */
-  function createPerspectiveRow(jobsPair, isMobile, isSingleTotal, cardActions) {
+  function createPerspectiveRow(jobsPair, isMobile, isSingleTotal, cardActions, rowMeta) {
+    const isStartRow = Boolean(rowMeta && rowMeta.isStartRow);
+    const isLooping = Boolean(rowMeta && rowMeta.isLooping);
+
     const rowEl = document.createElement("div");
     rowEl.className =
       "perspective-row" +
       (isMobile ? " perspective-row--single" : "") +
-      (!isMobile && isSingleTotal ? " perspective-row--centered-one" : "");
+      (!isMobile && isSingleTotal ? " perspective-row--centered-one" : "") +
+      (isStartRow ? " perspective-row--start" : "");
+
+    if (isStartRow && isLooping) {
+      const seam = document.createElement("div");
+      seam.className = "loop-start-seam";
+      seam.setAttribute("aria-hidden", "true");
+      seam.innerHTML =
+        "<span class='loop-start-seam-line'></span>" +
+        "<span class='loop-start-seam-pill'>" +
+          "<span class='loop-start-seam-dot'></span>" +
+          "Start of loop" +
+        "</span>" +
+        "<span class='loop-start-seam-line'></span>";
+      rowEl.appendChild(seam);
+    }
 
     const slots = [];
     for (let idx = 0; idx < jobsPair.length; idx++) {
@@ -175,7 +193,10 @@
       slot.className = "card-depth-slot";
       slot.dataset.side = String(side);
 
-      const cardEl = global.JobCard.create(job, cardActions);
+      const cardEl = global.JobCard.create(job, cardActions, {
+        isStartCard: isStartRow && idx === 0,
+        isStartRow: isStartRow
+      });
       slot.appendChild(cardEl);
       rowEl.appendChild(slot);
       slots.push({ el: slot, side: side });

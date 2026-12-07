@@ -91,15 +91,19 @@
     };
   }
 
-  function createJobCard(job, actions) {
+  function createJobCard(job, actions, meta) {
+    const isStartCard = Boolean(meta && meta.isStartCard);
     const hoverShell = document.createElement("div");
-    hoverShell.className = "card-hover-shell";
+    hoverShell.className = "card-hover-shell" + (isStartCard ? " card-hover-shell--start" : "");
 
     const targetUrl = job.cleanUrl || job.url || "#";
 
     const article = document.createElement("article");
-    article.className = "job-card";
+    article.className = "job-card" + (isStartCard ? " job-card--start" : "");
     article.dataset.jobId = job.id || "";
+    if (isStartCard) {
+      article.dataset.startCard = "true";
+    }
 
     /* Clicking anywhere on the card (outside city/company filter buttons or link) opens the job post */
     article.addEventListener("click", function (e) {
@@ -180,9 +184,20 @@
     const right = document.createElement("div");
     right.className = "job-card-right";
 
+    const metaTop = document.createElement("div");
+    metaTop.className = "job-card-meta";
+
+    if (isStartCard) {
+      const startBadge = document.createElement("span");
+      startBadge.className = "job-start-badge";
+      startBadge.innerHTML = "<span class='job-start-dot' aria-hidden='true'></span>Start · #1";
+      metaTop.appendChild(startBadge);
+    }
+
     const dateEl = document.createElement("span");
     dateEl.className = "job-date";
     dateEl.textContent = "Posted " + formatPostedDate(job.posted_on);
+    metaTop.appendChild(dateEl);
 
     const actionBtn = document.createElement("a");
     actionBtn.className = "job-action-btn";
@@ -195,7 +210,7 @@
       "View post for " + job.title + " at " + job.company + " in " + job.city
     );
 
-    right.appendChild(dateEl);
+    right.appendChild(metaTop);
     right.appendChild(actionBtn);
 
     article.appendChild(left);

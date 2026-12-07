@@ -28,6 +28,7 @@
     const railsController = options.railsController;
     const sectionEl = options.sectionEl;
     const onResetFilters = options.onResetFilters;
+    const onProgress = options.onProgress || null;
     const cardActions = options.cardActions || null;
 
     const reducedMotionMQ =
@@ -58,6 +59,8 @@
     let rafId = null;
     let needsRender = true;
     let trackTopDoc = 0;
+    let hasInitializedLoop = false;
+    let lastLoopProgress = null;
 
     function chunkJobsIntoRows(list, perRow) {
       const out = [];
@@ -116,11 +119,29 @@
       }
     }
 
-    function getLeadOffset() {
-      const visibleCount = isMobile
+    function getVisibleCount() {
+      return isMobile
         ? Math.min(4, Math.max(3, Math.round(config.maxVisibleRows) - 2))
         : Math.max(3, Math.round(config.maxVisibleRows));
-      return rows.length > visibleCount ? Math.min(visibleCount - 2, rows.length - 1) : Math.max(0, rows.length - 1);
+    }
+
+    function isLoopEnabled() {
+      return !isReducedMotion && rows.length >= getVisibleCount() + 2;
+    }
+
+    function getLoopGeometry() {
+      const totalRows = rows.length;
+      const cycleHeight = Math.max(1, totalRows * metrics.pixelsPerRow);
+      /* Keep generous bidirectional buffer even on medium-sized filtered feeds */
+      const minLaps = Math.max(3, Math.ceil(6000 / cycleHeight));
+      const loopLaps = minLaps % 2 === 0 ? minLaps + 1 : minLaps;
+      const anchorLap = Math.floor(loopLaps / 2);
+      return {
+        cycleHeight: cycleHeight,
+        loopLaps: loopLaps,
+        anchorLap: anchorLap,
+        anchorScrollY: trackTopDoc + anchorLap * cycleHeight
+      };
     }
 
     function updateTrackHeight() {
@@ -129,7 +150,12 @@
         return;
       }
       const vh = viewportEl.getBoundingClientRect().height || window.innerHeight || 800;
-      const scrollableRows = Math.max(0, rows.length - 1 - getLeadOffset());
+      if (isLoopEnabled()) {
+        const geom = getLoopGeometry();
+        trackEl.style.height = Math.ceil(vh + geom.loopLaps * geom.cycleHeight) + "px";
+        return;
+      }
+      const scrollableRows = Math.max(0, rows.length - 1);
       const totalHeight = Math.ceil(vh + scrollableRows * metrics.pixelsPerRow);
       trackEl.style.height = totalHeight + "px";
     }
@@ -139,8 +165,25 @@
       stageEl.innerHTML = "";
     }
 
+    function emitProgress(progress, activeRowIndex, looping) {
+      if (railsController && railsController.updateProgress) {
+        railsController.updateProgress(progress);
+      }
+      if (onProgress) {
+        onProgress({
+          progress: progress,
+          activeRowIndex: activeRowIndex,
+          totalRows: rows.length,
+          totalJobs: jobs.length,
+          perRow: isMobile ? 1 : 2,
+          isLooping: looping
+        });
+      }
+    }
+
     function renderEmptyState() {
       clearStage();
+      emitProgress(0, 0, false);
       const empty = document.createElement("div");
       empty.className = "stream-empty";
 
@@ -172,19 +215,57 @@
       }
       const frag = document.createDocumentFragment();
       for (let i = 0; i < rows.length; i++) {
-        const rowComp = global.PerspectiveRow.create(rows[i], isMobile, jobs.length === 1, cardActions);
+        const rowComp = global.PerspectiveRow.create(
+          rows[i],
+          isMobile,
+          jobs.length === 1,
+          cardActions,
+          { isStartRow: i === 0, isLooping: false }
+        );
         frag.appendChild(rowComp.el);
       }
       stageEl.appendChild(frag);
+      emitProgress(0, 0, false);
+    }
+
+    function wrapScrollIfNeeded() {
+      if (!isLoopEnabled()) return;
+      const geom = getLoopGeometry();
+      const scrollY = window.scrollY || window.pageYOffset || 0;
+      const elapsed = scrollY - trackTopDoc;
+      const lowEdge = geom.cycleHeight * 0.35;
+      const highEdge = geom.cycleHeight * (geom.loopLaps - 0.35);
+
+      let targetY = null;
+      if (elapsed < lowEdge) {
+        targetY = scrollY + geom.cycleHeight;
+      } else if (elapsed > highEdge) {
+        targetY = scrollY - geom.cycleHeight;
+      }
+
+      if (targetY !== null) {
+        window.scrollTo(0, targetY);
+        const appliedDelta = (window.scrollY || window.pageYOffset || 0) - scrollY;
+        if (Math.abs(appliedDelta) > 1) {
+          const rowShift = appliedDelta / metrics.pixelsPerRow;
+          currentScrollRow += rowShift;
+          targetScrollRow += rowShift;
+        }
+      }
     }
 
     function readScrollTarget() {
       if (rows.length <= 1) return 0;
+      if (isLoopEnabled()) {
+        wrapScrollIfNeeded();
+        const scrollY = window.scrollY || window.pageYOffset || 0;
+        const elapsed = Math.max(0, scrollY - trackTopDoc);
+        return elapsed / metrics.pixelsPerRow;
+      }
       const scrollY = window.scrollY || window.pageYOffset || 0;
       const elapsed = Math.max(0, scrollY - trackTopDoc);
-      const lead = getLeadOffset();
-      const maxScroll = Math.max(0, rows.length - 1 - lead);
-      return lead + Math.min(maxScroll, elapsed / metrics.pixelsPerRow);
+      const maxScroll = Math.max(0, rows.length - 1);
+      return Math.min(maxScroll, elapsed / metrics.pixelsPerRow);
     }
 
     function renderFrame(scrollRow) {
@@ -192,9 +273,8 @@
       if (!rows.length) return;
 
       const totalRows = rows.length;
-      const visibleCount = isMobile
-        ? Math.min(4, Math.max(3, Math.round(config.maxVisibleRows) - 2))
-        : Math.max(3, Math.round(config.maxVisibleRows));
+      const visibleCount = getVisibleCount();
+      const looping = isLoopEnabled();
       /* Depth step between consecutive rows (e.g. 5 visible steps on desktop, 3 on mobile) */
       const depthStep = 1.0 / ((visibleCount - 1) * config.rowSpacing);
 
@@ -206,24 +286,38 @@
       const neededKeys = new Set();
 
       for (let offset = minSlotOffset; offset <= maxSlotOffset; offset++) {
-        /* When scrolling down (scrollRow increases):
-           - existing rows move UP (d increases -> toward distant horizon)
-           - new rows (offset = -1 -> 0) enter smoothly from bottom foreground! */
-        const rawIdx = baseIndex - offset;
-        if (rawIdx < 0 || rawIdx >= totalRows) continue;
-
         /* Exact continuous depth value d for this row slot */
         const d = (offset + frac) * depthStep;
         if (d < -0.34 || d > 1.05) continue;
 
+        /* When scrolling down (scrollRow increases):
+           - existing rows move UP (d increases -> toward distant horizon)
+           - new rows (offset = -1 -> 0) enter smoothly from bottom foreground
+           - in closed-loop mode, indices wrap continuously 0..N-1 -> 0..N-1 */
+        const rawSlotIdx = baseIndex - offset;
+        let rawIdx;
+        if (looping) {
+          rawIdx = ((rawSlotIdx % totalRows) + totalRows) % totalRows;
+        } else {
+          if (rawSlotIdx < 0 || rawSlotIdx >= totalRows) continue;
+          rawIdx = rawSlotIdx;
+        }
+
         /* Stable unique key per virtual stream position */
         const key = String(rawIdx);
+        if (neededKeys.has(key)) continue;
         neededKeys.add(key);
 
         let entry = activeNodes.get(key);
         if (!entry) {
           const isSingleTotal = totalRows === 1 && rows[rawIdx].length === 1;
-          const rowComp = global.PerspectiveRow.create(rows[rawIdx], isMobile, isSingleTotal, cardActions);
+          const rowComp = global.PerspectiveRow.create(
+            rows[rawIdx],
+            isMobile,
+            isSingleTotal,
+            cardActions,
+            { isStartRow: rawIdx === 0, isLooping: looping }
+          );
           rowComp.el.dataset.streamIndex = key;
           stageEl.appendChild(rowComp.el);
           entry = { comp: rowComp, rawIdx: rawIdx };
@@ -243,6 +337,29 @@
           activeNodes.delete(key);
         }
       });
+
+      /* Compute loop/scroll progress for side-rail darkening & UI readout */
+      let progress = 0;
+      let activeRowIndex = 0;
+      if (looping) {
+        const loopPos = ((scrollRow % totalRows) + totalRows) % totalRows;
+        progress = loopPos / totalRows;
+        activeRowIndex = Math.round(loopPos) % totalRows;
+
+        /* Subtle shimmer pulse on the side rails when completing a full loop */
+        if (lastLoopProgress !== null && lastLoopProgress > 0.85 && progress < 0.15) {
+          if (railsController && railsController.triggerLapPulse) {
+            railsController.triggerLapPulse();
+          }
+        }
+        lastLoopProgress = progress;
+      } else {
+        progress = totalRows <= 1 ? 0 : Math.max(0, Math.min(1, scrollRow / (totalRows - 1)));
+        activeRowIndex = Math.max(0, Math.min(totalRows - 1, Math.round(scrollRow)));
+        lastLoopProgress = null;
+      }
+
+      emitProgress(progress, activeRowIndex, looping);
     }
 
     function tick() {
@@ -271,21 +388,61 @@
       }
     }
 
+    function scrollToStart() {
+      if (isReducedMotion || !rows.length) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (isLoopEnabled()) {
+        const totalRows = rows.length;
+        const loopPos = ((currentScrollRow % totalRows) + totalRows) % totalRows;
+        /* Shortest path around the closed loop back to Row 0 */
+        let deltaRows = -loopPos;
+        if (loopPos > totalRows * 0.5) {
+          deltaRows = totalRows - loopPos;
+        }
+        const currY = window.scrollY || window.pageYOffset || 0;
+        const targetY = Math.max(0, currY + deltaRows * metrics.pixelsPerRow);
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+        return;
+      }
+      window.scrollTo({ top: Math.max(0, trackTopDoc), behavior: "smooth" });
+    }
+
     function handleFocusIn(e) {
-      if (isReducedMotion) return;
+      if (isReducedMotion || !rows.length) return;
       const rowEl = e.target && e.target.closest ? e.target.closest(".perspective-row") : null;
       if (!rowEl || rowEl.dataset.streamIndex === undefined) return;
       const rawIdx = Number(rowEl.dataset.streamIndex);
       if (!Number.isFinite(rawIdx) || rawIdx < 0) return;
 
       /* Bring keyboard-focused row cleanly into the sharp foreground zone */
-      const desiredScrollY = trackTopDoc + Math.max(0, rawIdx - getLeadOffset()) * metrics.pixelsPerRow;
+      if (isLoopEnabled()) {
+        const totalRows = rows.length;
+        const loopPos = ((currentScrollRow % totalRows) + totalRows) % totalRows;
+        let delta = rawIdx - loopPos;
+        if (delta > totalRows * 0.5) delta -= totalRows;
+        if (delta < -totalRows * 0.5) delta += totalRows;
+        if (Math.abs(delta) > 0.45) {
+          const currY = window.scrollY || window.pageYOffset || 0;
+          window.scrollTo({ top: Math.max(0, currY + delta * metrics.pixelsPerRow), behavior: "smooth" });
+        }
+        return;
+      }
+
+      const desiredScrollY = trackTopDoc + rawIdx * metrics.pixelsPerRow;
       if (Math.abs((window.scrollY || 0) - desiredScrollY) > metrics.pixelsPerRow * 0.45) {
         window.scrollTo({ top: Math.max(0, desiredScrollY), behavior: "smooth" });
       }
     }
 
     function rebuildLayout(resetScroll) {
+      const prevRowsLen = rows.length;
+      const prevLoopPos =
+        prevRowsLen > 0
+          ? ((currentScrollRow % prevRowsLen) + prevRowsLen) % prevRowsLen
+          : 0;
+
       computeMetrics();
       const layoutModeChanged = renderedMobile !== isMobile;
       renderedMobile = isMobile;
@@ -295,16 +452,14 @@
       sectionEl.classList.toggle("is-reduced-motion", isReducedMotion);
       updateTrackHeight();
 
-      if (resetScroll) {
-        window.scrollTo(0, 0);
-      }
-
       if (isReducedMotion) {
+        if (resetScroll) window.scrollTo(0, 0);
         renderReducedMotionGrid();
         return;
       }
 
       if (!rows.length) {
+        if (resetScroll) window.scrollTo(0, 0);
         renderEmptyState();
         return;
       }
@@ -312,8 +467,34 @@
       if (layoutModeChanged || resetScroll || activeNodes.size === 0) {
         clearStage();
       }
-      currentScrollRow = readScrollTarget();
-      targetScrollRow = currentScrollRow;
+
+      if (isLoopEnabled()) {
+        const geom = getLoopGeometry();
+        if (resetScroll || !hasInitializedLoop) {
+          hasInitializedLoop = true;
+          lastLoopProgress = null;
+          window.scrollTo(0, geom.anchorScrollY);
+          currentScrollRow = geom.anchorLap * rows.length;
+          targetScrollRow = currentScrollRow;
+        } else if (layoutModeChanged) {
+          const preservedRow = Math.min(rows.length - 1, Math.round(prevLoopPos));
+          window.scrollTo(0, geom.anchorScrollY + preservedRow * metrics.pixelsPerRow);
+          currentScrollRow = geom.anchorLap * rows.length + preservedRow;
+          targetScrollRow = currentScrollRow;
+        } else {
+          currentScrollRow = readScrollTarget();
+          targetScrollRow = currentScrollRow;
+        }
+      } else {
+        hasInitializedLoop = false;
+        lastLoopProgress = null;
+        if (resetScroll) {
+          window.scrollTo(0, 0);
+        }
+        currentScrollRow = readScrollTarget();
+        targetScrollRow = currentScrollRow;
+      }
+
       renderFrame(currentScrollRow);
     }
 
@@ -366,6 +547,7 @@
     return {
       setJobs: setJobs,
       updateConfig: updateConfig,
+      scrollToStart: scrollToStart,
       getConfig: function () {
         return Object.assign({}, config);
       },
