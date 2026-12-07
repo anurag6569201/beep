@@ -367,6 +367,7 @@ select {
   width: 100%;
   min-height: 460px;
   overflow: hidden;
+  pointer-events: none;
 }
 
 /* Subtle curved outer boundary glow lines synced dynamically to card stream curvature */
@@ -386,6 +387,7 @@ select {
   z-index: 5;
   width: 100%;
   height: 100%;
+  pointer-events: none;
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0%,
@@ -414,7 +416,9 @@ select {
   height: 100%;
   perspective: var(--stream-perspective, 1120px);
   perspective-origin: 50% 14%;
-  transform-style: preserve-3d;
+  /* flat on stage preserves 3D perspective on children while keeping z-index & negative-Z click hit-testing intact */
+  transform-style: flat;
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -445,6 +449,11 @@ select {
   justify-content: center;
 }
 
+/* Hovering any visible row brings it subtly forward for crisp clickability */
+.perspective-row:hover {
+  z-index: 55 !important;
+}
+
 /* Keyboard focus safety: NEVER let atmospheric fade hide a focused card */
 .perspective-row:focus-within {
   opacity: 1 !important;
@@ -463,6 +472,7 @@ select {
 /* Nested hover wrapper so hover lift NEVER overwrites row/column depth transforms */
 .card-hover-shell {
   transform-style: preserve-3d;
+  pointer-events: auto;
   transition:
     transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.24s ease,
@@ -494,6 +504,8 @@ select {
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.96),
     var(--card-shadow);
+  cursor: pointer;
+  pointer-events: auto;
   transition:
     border-color 0.22s ease,
     box-shadow 0.22s ease,
@@ -551,13 +563,26 @@ select {
 }
 
 .job-company {
+  display: inline-block;
   margin: 3px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
   font-size: 0.9rem;
   font-weight: 500;
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.job-company:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .job-tags {
@@ -572,11 +597,22 @@ select {
   display: inline-flex;
   align-items: center;
   padding: 3.5px 11px;
+  border: 0;
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: -0.005em;
   white-space: nowrap;
+}
+
+.job-tag--interactive {
+  cursor: pointer;
+  transition: filter 0.14s ease, transform 0.14s ease;
+}
+
+.job-tag--interactive:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
 }
 
 .job-tag--city {
@@ -653,32 +689,6 @@ select {
   outline-offset: 2px;
 }
 
-/* Subtle bottom scroll cue (auto-fades once user scrolls) */
-.scroll-cue {
-  position: absolute;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 25;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(101, 56, 245, 0.12);
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  pointer-events: none;
-  transition: opacity 0.35s ease;
-}
-
-.scroll-cue.is-hidden {
-  opacity: 0;
-}
-
 /* Empty & Error States */
 .stream-empty {
   position: absolute;
@@ -693,6 +703,7 @@ select {
   border: 1px solid var(--card-border);
   box-shadow: var(--card-shadow);
   text-align: center;
+  pointer-events: auto;
 }
 
 .stream-empty h2 {
@@ -814,8 +825,7 @@ select {
   padding: 20px 24px 64px;
 }
 
-.job-feed-section.is-reduced-motion .curved-rails-svg,
-.job-feed-section.is-reduced-motion .scroll-cue {
+.job-feed-section.is-reduced-motion .curved-rails-svg {
   display: none;
 }
 

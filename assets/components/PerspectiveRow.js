@@ -94,8 +94,8 @@
         colShiftX: -easeOut * (isMobile ? 0 : 20) * curv,
         colRotY: 0,
         colRotZ: 0,
-        zIndex: 45,
-        interactive: opacity > 0.35
+        zIndex: entry > 0.35 ? 36 : 45,
+        interactive: opacity > 0.25
       };
     }
 
@@ -152,15 +152,15 @@
       colShiftX: colShiftX,
       colRotY: colRotY,
       colRotZ: colRotZ,
-      zIndex: Math.round(40 - d * 32),
-      interactive: opacity > 0.22 && d < 0.78
+      zIndex: Math.round(42 - d * 34),
+      interactive: opacity > 0.04
     };
   }
 
   /**
    * Builds a PerspectiveRow DOM node containing 1 or 2 JobCard slots.
    */
-  function createPerspectiveRow(jobsPair, isMobile, isSingleTotal) {
+  function createPerspectiveRow(jobsPair, isMobile, isSingleTotal, cardActions) {
     const rowEl = document.createElement("div");
     rowEl.className =
       "perspective-row" +
@@ -175,7 +175,7 @@
       slot.className = "card-depth-slot";
       slot.dataset.side = String(side);
 
-      const cardEl = global.JobCard.create(job);
+      const cardEl = global.JobCard.create(job, cardActions);
       slot.appendChild(cardEl);
       rowEl.appendChild(slot);
       slots.push({ el: slot, side: side });

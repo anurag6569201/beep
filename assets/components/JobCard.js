@@ -91,13 +91,25 @@
     };
   }
 
-  function createJobCard(job) {
+  function createJobCard(job, actions) {
     const hoverShell = document.createElement("div");
     hoverShell.className = "card-hover-shell";
+
+    const targetUrl = job.cleanUrl || job.url || "#";
 
     const article = document.createElement("article");
     article.className = "job-card";
     article.dataset.jobId = job.id || "";
+
+    /* Clicking anywhere on the card (outside city/company filter buttons or link) opens the job post */
+    article.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("a, button")) {
+        return;
+      }
+      if (targetUrl && targetUrl !== "#") {
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+    });
 
     const left = document.createElement("div");
     left.className = "job-card-left";
@@ -115,16 +127,34 @@
     title.className = "job-title";
     title.textContent = job.title;
 
-    const company = document.createElement("p");
+    const company = document.createElement("button");
+    company.type = "button";
     company.className = "job-company";
     company.textContent = job.company;
+    company.title = "Filter by " + job.company;
+    company.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (actions && actions.onCompanyClick) {
+        actions.onCompanyClick(job.company);
+      }
+    });
 
     const tags = document.createElement("div");
     tags.className = "job-tags";
 
-    const cityTag = document.createElement("span");
-    cityTag.className = "job-tag " + (job.city === "Remote" ? "job-tag--remote" : "job-tag--city");
+    const cityTag = document.createElement("button");
+    cityTag.type = "button";
+    cityTag.className =
+      "job-tag job-tag--interactive " +
+      (job.city === "Remote" ? "job-tag--remote" : "job-tag--city");
     cityTag.textContent = job.city;
+    cityTag.title = "Filter by " + job.city;
+    cityTag.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (actions && actions.onCityClick) {
+        actions.onCityClick(job.city);
+      }
+    });
     tags.appendChild(cityTag);
 
     const expTag = document.createElement("span");
@@ -156,7 +186,7 @@
 
     const actionBtn = document.createElement("a");
     actionBtn.className = "job-action-btn";
-    actionBtn.href = job.cleanUrl || job.url || "#";
+    actionBtn.href = targetUrl;
     actionBtn.target = "_blank";
     actionBtn.rel = "noopener noreferrer";
     actionBtn.textContent = "View post";

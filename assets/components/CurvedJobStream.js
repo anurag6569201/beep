@@ -26,9 +26,9 @@
     const shellEl = options.shellEl;
     const stageEl = options.stageEl;
     const railsController = options.railsController;
-    const scrollCueEl = options.scrollCueEl;
     const sectionEl = options.sectionEl;
     const onResetFilters = options.onResetFilters;
+    const cardActions = options.cardActions || null;
 
     const reducedMotionMQ =
       window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -172,7 +172,7 @@
       }
       const frag = document.createDocumentFragment();
       for (let i = 0; i < rows.length; i++) {
-        const rowComp = global.PerspectiveRow.create(rows[i], isMobile, jobs.length === 1);
+        const rowComp = global.PerspectiveRow.create(rows[i], isMobile, jobs.length === 1, cardActions);
         frag.appendChild(rowComp.el);
       }
       stageEl.appendChild(frag);
@@ -223,7 +223,7 @@
         let entry = activeNodes.get(key);
         if (!entry) {
           const isSingleTotal = totalRows === 1 && rows[rawIdx].length === 1;
-          const rowComp = global.PerspectiveRow.create(rows[rawIdx], isMobile, isSingleTotal);
+          const rowComp = global.PerspectiveRow.create(rows[rawIdx], isMobile, isSingleTotal, cardActions);
           rowComp.el.dataset.streamIndex = key;
           stageEl.appendChild(rowComp.el);
           entry = { comp: rowComp, rawIdx: rawIdx };
@@ -243,11 +243,6 @@
           activeNodes.delete(key);
         }
       });
-
-      if (scrollCueEl) {
-        const scrolledPastStart = scrollRow - getLeadOffset();
-        scrollCueEl.classList.toggle("is-hidden", scrolledPastStart > 0.35 || totalRows <= visibleCount);
-      }
     }
 
     function tick() {

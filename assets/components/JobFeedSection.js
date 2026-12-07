@@ -200,12 +200,6 @@
     maskPlane.appendChild(stageEl);
     shellEl.appendChild(maskPlane);
 
-    const scrollCueEl = document.createElement("div");
-    scrollCueEl.className = "scroll-cue";
-    scrollCueEl.setAttribute("aria-hidden", "true");
-    scrollCueEl.innerHTML = "<span>Scroll to explore stream</span><span>&darr;</span>";
-    shellEl.appendChild(scrollCueEl);
-
     viewportEl.appendChild(headerEl);
     viewportEl.appendChild(shellEl);
     trackEl.appendChild(viewportEl);
@@ -281,9 +275,20 @@
       shellEl: shellEl,
       stageEl: stageEl,
       railsController: railsController,
-      scrollCueEl: scrollCueEl,
       onResetFilters: function () {
         resetFilters();
+      },
+      cardActions: {
+        onCityClick: function (city) {
+          state.city = state.city === city ? "" : city;
+          citySelect.value = state.city;
+          applyFilters(true);
+        },
+        onCompanyClick: function (company) {
+          state.q = state.q.toLowerCase() === company.toLowerCase() ? "" : company;
+          searchInput.value = state.q;
+          applyFilters(true);
+        }
       }
     });
 
